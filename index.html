@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BPL 2027 - Live Cricket Auction</title>
+<style>
+  :root {
+    --primary: #090d16;
+    --secondary: #131b2e;
+    --card-bg: #1a243d;
+    --accent: #f59e0b;
+    --accent-hover: #d97706;
+    --success: #10b981;
+    --danger: #ef4444;
+    --info: #3b82f6;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: var(--primary); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+  
+  /* Header */
+  header { background: linear-gradient(90deg, #1e1b4b, #312e81, #1e1b4b); padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--accent); flex-wrap: wrap; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 1.25rem; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; }
+  .brand span { background: var(--danger); color: white; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: bold; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  
+  .nav-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn { padding: 7px 11px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.78rem; transition: 0.2s; display: inline-flex; align-items: center; gap: 4px; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { background: #334155; color: white; }
+  .btn-secondary:hover { background: #475569; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-info { background: var(--info); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+
+  /* Main Container */
+  .main-wrapper { padding: 12px 16px; max-width: 1580px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+
+  /* Live Auction Summary Stats Bar (Total / Pending / Sold / Unsold) */
+  .stats-summary-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 750px) { .stats-summary-bar { grid-template-columns: repeat(2, 1fr); } }
+  .stat-box { background: var(--secondary); border: 1px solid #334155; border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .stat-box .s-label { font-size: 0.85rem; color: #cbd5e1; font-weight: 700; }
+  .stat-box .s-val { font-size: 1.4rem; font-weight: 900; }
+  .s-total { color: #f8fafc; }
+  .s-pending { color: #38bdf8; }
+  .s-sold { color: #10b981; }
+  .s-unsold { color: #ef4444; }
+
+  /* Category Filter Bar */
+  .category-bar { background: var(--secondary); padding: 8px 12px; border-radius: 10px; border: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cat-tab { padding: 6px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #cbd5e1; font-weight: bold; cursor: pointer; font-size: 0.8rem; transition: 0.2s; display: flex; align-items: center; gap: 5px; }
+  .cat-tab:hover { border-color: var(--accent); color: #fff; }
+  .cat-tab.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .cat-count { background: rgba(0,0,0,0.25); padding: 2px 6px; border-radius: 10px; font-size: 0.72rem; }
+
+  /* Top Section */
+  .top-grid { display: grid; grid-template-columns: 2.3fr 1fr; gap: 12px; }
+  @media (max-width: 1100px) { .top-grid { grid-template-columns: 1fr; } }
+
+  /* Live Stage */
+  .stage { background: var(--secondary); border-radius: 14px; padding: 14px 18px; border: 2px solid #334155; display: grid; grid-template-columns: 1.15fr 1.1fr 0.75fr; gap: 16px; align-items: center; position: relative; overflow: hidden; }
+  @media (max-width: 850px) { .stage { grid-template-columns: 1fr; text-align: center; } }
+
+  .player-info-box { display: flex; align-items: center; gap: 12px; }
+  @media (max-width: 850px) { .player-info-box { flex-direction: column; } }
+  .player-avatar { width: 78px; height: 78px; border-radius: 50%; border: 3px solid var(--accent); background: #0f172a; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; flex-shrink: 0; }
+  .player-details { display: flex; flex-direction: column; gap: 4px; }
+  .player-counter-row { display: flex; gap: 6px; align-items: center; font-size: 0.78rem; color: var(--muted); }
+  .player-name { font-size: 1.5rem; font-weight: 800; color: #fff; line-height: 1.2; }
+  .player-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge { background: #0f172a; padding: 3px 9px; border-radius: 14px; font-size: 0.75rem; border: 1px solid #475569; color: #e2e8f0; }
+  .badge-role { border-color: var(--accent); color: var(--accent); font-weight: bold; }
+
+  /* Center Bid Display */
+  .bid-panel { background: #090d16; border-radius: 12px; padding: 12px; text-align: center; border: 2px solid #334155; }
+  .bid-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .current-bid { font-size: 2.3rem; font-weight: 900; color: var(--accent); line-height: 1.1; margin: 3px 0; }
+  .holding-team { font-size: 0.95rem; font-weight: bold; color: var(--success); min-height: 22px; }
+
+  /* Action Controls */
+  .stage-controls { display: flex; flex-direction: column; gap: 8px; }
+  .stage-controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .stage-controls .btn { justify-content: center; padding: 10px 6px; font-size: 0.85rem; }
+
+  /* Visible Players List Queue Box */
+  .queue-panel { background: var(--secondary); border-radius: 14px; padding: 10px 12px; border: 2px solid #334155; display: flex; flex-direction: column; max-height: 210px; }
+  .queue-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px solid #334155; }
+  .queue-header h3 { font-size: 0.9rem; color: var(--accent); }
+  .queue-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; }
+  .queue-item { display: flex; justify-content: space-between; align-items: center; padding: 5px 8px; background: #0f172a; border-radius: 7px; border: 1px solid #334155; cursor: pointer; font-size: 0.8rem; transition: 0.15s; }
+  .queue-item:hover { border-color: var(--accent); }
+  .queue-item.current { border-color: var(--accent); background: #292011; box-shadow: inset 3px 0 0 var(--accent); }
+  .q-name { font-weight: 600; color: #f8fafc; }
+  .q-sub { font-size: 0.7rem; color: #94a3b8; }
+  .q-status { font-size: 0.7rem; font-weight: bold; padding: 2px 7px; border-radius: 10px; }
+  .q-status.pending { background: #1e293b; color: #38bdf8; }
+  .q-status.sold { background: #064e3b; color: #34d399; }
+  .q-status.unsold { background: #450a0a; color: #f87171; }
+
+  /* Stamp Overlay */
+  .stamp { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg) scale(0); font-size: 3.3rem; font-weight: 900; padding: 8px 26px; border: 7px solid; border-radius: 12px; text-transform: uppercase; pointer-events: none; transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 10; background: rgba(9, 13, 22, 0.92); }
+  .stamp.show { transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+  .stamp.sold { color: var(--success); border-color: var(--success); }
+  .stamp.unsold { color: var(--danger); border-color: var(--danger); }
+
+  /* Bottom: Side-by-Side 8 Teams Grid */
+  .teams-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 1150px) { .teams-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .teams-grid { grid-template-columns: 1fr; } }
+  
+  .team-card { background: var(--card-bg); border: 2px solid #334155; border-radius: 12px; padding: 10px 12px; transition: 0.15s; display: flex; flex-direction: column; justify-content: space-between; }
+  .team-card.active-bidder { border-color: var(--success); background: #064e3b; box-shadow: 0 0 15px rgba(16, 185, 129, 0.3); }
+  
+  .team-top { padding-bottom: 8px; border-bottom: 1px solid #334155; }
+  .team-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; gap: 6px; }
+  .team-title-block { display: flex; flex-direction: column; }
+  .team-name { font-weight: 800; font-size: 1.05rem; color: #fff; line-height: 1.2; }
+  .team-owner { font-size: 0.78rem; color: #fbbf24; font-weight: 600; margin-top: 2px; }
+  
+  .bid-btn-chip { background: var(--accent); color: #000; font-size: 0.78rem; font-weight: 800; padding: 4px 9px; border-radius: 6px; border: none; cursor: pointer; transition: 0.15s; white-space: nowrap; }
+  .bid-btn-chip:hover:not(:disabled) { background: #fff; transform: scale(1.04); }
+  .bid-btn-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .custom-bid-row { display: flex; gap: 5px; margin-bottom: 7px; }
+  .custom-bid-input { width: 100%; padding: 5px 8px; border-radius: 6px; border: 1px solid #475569; background: #090d16; color: #f8fafc; font-size: 0.82rem; font-weight: bold; }
+  .custom-bid-input:focus { outline: none; border-color: var(--accent); }
+  .custom-bid-go { background: var(--info); color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer; white-space: nowrap; }
+  .custom-bid-go:hover:not(:disabled) { background: #2563eb; }
+  .custom-bid-go:disabled { opacity: 0.45; cursor: not-allowed; }
+  
+  .team-stats { display: flex; justify-content: space-between; font-size: 0.82rem; color: #cbd5e1; margin-bottom: 3px; }
+  .purse-val { font-weight: 800; color: #38bdf8; font-size: 0.9rem; }
+  .max-bid-line { font-size: 0.74rem; color: #94a3b8; display: flex; justify-content: space-between; }
+
+  /* Team-wise Bought Players List */
+  .team-roster { margin-top: 8px; max-height: 150px; overflow-y: auto; font-size: 0.78rem; }
+  .team-roster-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .team-roster-title { font-size: 0.72rem; color: var(--accent); font-weight: bold; text-transform: uppercase; }
+  .wa-share-btn { background: #25D366; color: #000; border: none; border-radius: 5px; padding: 2px 7px; font-size: 0.7rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+  .wa-share-btn:hover { background: #1ebe5d; }
+
+  .roster-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; background: rgba(9, 13, 22, 0.6); border-radius: 4px; margin-bottom: 3px; border-left: 3px solid var(--success); }
+  .roster-item .p-info { display: flex; flex-direction: column; max-width: 68%; }
+  .roster-item span.p-name { color: #f1f5f9; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .roster-item span.p-role-tag { color: #94a3b8; font-size: 0.68rem; }
+  .roster-item span.p-price { color: #34d399; font-weight: bold; }
+  .empty-roster { color: #64748b; font-style: italic; font-size: 0.75rem; padding: 4px 0; }
+
+  /* Modals */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 50; align-items: center; justify-content: center; padding: 15px; }
+  .modal.open { display: flex; }
+  .modal-content { background: var(--secondary); border-radius: 12px; padding: 20px; width: 100%; max-width: 720px; max-height: 85vh; overflow-y: auto; border: 1px solid #475569; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 0.82rem; margin-bottom: 4px; color: #cbd5e1; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; font-size: 0.85rem; }
+  .hint-box { background: #0f172a; border-left: 3px solid var(--accent); padding: 10px; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 12px; border-radius: 4px; line-height: 1.5; }
+  .team-edit-box { background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid #334155; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>🏆 BPL 2027 AUCTION</h1>
+    <span>LIVE</span>
+  </div>
+  <div class="nav-btns">
+    <button class="btn btn-success" onclick="shareFullAuctionStatusWhatsApp()">📲 संघमालक Live अपडेट (WhatsApp)</button>
+    <button class="btn btn-primary" onclick="openModal('sheetModal')">🔗 Google Sheet</button>
+    <button class="btn btn-info" onclick="syncGoogleSheet(false)">🔄 Sync</button>
+    <button class="btn btn-secondary" onclick="openModal('playersModal')">➕ खेळाडू</button>
+    <button class="btn btn-secondary" onclick="openModal('settingsModal')">⚙️ टीम्स व मालक</button>
+    <button class="btn btn-secondary" onclick="reauctionUnsold()">♻️ Unsold पुन्हा घ्या</button>
+    <button class="btn btn-secondary" onclick="downloadBackup()">💾 Backup</button>
+    <button class="btn btn-secondary" onclick="document.getElementById('restoreFile').click()">📂 Restore</button>
+    <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreBackup(event)">
+    <button class="btn btn-secondary" onclick="exportExcelCSV()">📊 Excel</button>
+    <button class="btn btn-danger" onclick="resetAuction()">🔄 Reset</button>
+  </div>
+</header>
+
+<div class="main-wrapper">
+  <!-- Live Auction Stats Overview -->
+  <div class="stats-summary-bar">
+    <div class="stat-box">
+      <span class="s-label">🏏 एकूण खेळाडू</span>
+      <span class="s-val s-total" id="statTotal">0</span>
+    </div>
+    <div class="stat-box">
+      <span class="s-label">⏳ लिलाव बाकी (Pending)</span>
+      <span class="s-val s-pending" id="statPending">0</span>
+    </div>
+    <div class="stat-box">
+      <span class="s-label">✅ विकले गेले (Sold)</span>
+      <span class="s-val s-sold" id="statSold">0</span>
+    </div>
+    <div class="stat-box">
+      <span class="s-label">❌ न विकलेले (Unsold)</span>
+      <span class="s-val s-unsold" id="statUnsold">0</span>
+    </div>
+  </div>
+
+  <!-- Category-wise Separate Auction Selector -->
+  <div class="category-bar">
+    <div style="font-size:0.85rem; font-weight:bold; color:#e2e8f0;">🎯 कॅटेगरीनुसार उरलेले खेळाडू:</div>
+    <div class="cat-tabs" id="categoryTabs"></div>
+  </div>
+
+  <!-- Top Grid: Live Auction Stage (Left) + Visible Players List (Right) -->
+  <div class="top-grid">
+    <div class="stage">
+      <div id="stampOverlay" class="stamp">SOLD</div>
+      
+      <div class="player-info-box">
+        <div class="player-avatar" id="playerAvatar">🏏</div>
+        <div class="player-details">
+          <div class="player-counter-row">
+            <span id="playerCounter">खेळाडू: 0 / 0</span> •
+            <span id="playerStatusBadge" style="color:var(--accent); font-weight:bold;">LIVE</span>
+          </div>
+          <div class="player-name" id="playerName">खेळाडू निवडा</div>
+          <div class="player-meta">
+            <span class="badge badge-role" id="playerRole">भूमिका: -</span>
+            <span class="badge" id="playerVillage">गाव: बाबुर्डी घुमट</span>
+            <span class="badge" id="playerBase">बेस: ₹2,000</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bid-panel">
+        <div class="bid-label">सध्याची बोली (Current Bid)</div>
+        <div class="current-bid" id="currentBidDisplay">₹0</div>
+        <div class="holding-team" id="holdingTeamDisplay">बोली सुरू होण्याची प्रतीक्षा...</div>
+      </div>
+
+      <div class="stage-controls">
+        <div class="stage-controls-row">
+          <button class="btn btn-success" onclick="markSold()">✅ SOLD</button>
+          <button class="btn btn-danger" onclick="markUnsold()">❌ UNSOLD</button>
+        </div>
+        <div class="stage-controls-row">
+          <button class="btn btn-secondary" onclick="undoBid()">↩️ Undo</button>
+          <button class="btn btn-primary" onclick="nextPlayer()">⏭️ पुढील</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visible Players List Panel -->
+    <div class="queue-panel">
+      <div class="queue-header">
+        <h3 id="queueTitle">📋 खेळाडूंची यादी (Players List)</h3>
+        <span style="font-size:0.72rem; color:var(--muted);">बाकी / Sold / Unsold</span>
+      </div>
+      <div class="queue-list" id="mainQueueList"></div>
+    </div>
+  </div>
+
+  <!-- Bottom: All 8 Teams Side-by-Side (4x2 Grid) -->
+  <div class="teams-grid" id="teamsGrid"></div>
+</div>
+
+<!-- Modal 0: Google Sheet Link Connection -->
+<div class="modal" id="sheetModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>🔗 Google Form / Google Sheet ऑटो-सिंक सेटअप</h3>
+      <button class="btn btn-danger" onclick="closeModal('sheetModal')">X</button>
+    </div>
+    <div class="hint-box">
+      <b>Google Sheet ची लिंक कशी मिळवायची?</b><br>
+      १. Google Sheet उघडा → <b>File → Share → Publish to web</b> वर क्लिक करा.<br>
+      २. <b>Comma-separated values (.csv)</b> निवडा आणि <b>Publish</b> दाबा.<br>
+      ३. मिळालेली लिंक खाली पेस्ट करा.
+    </div>
+    <div class="form-group">
+      <label>Published Google Sheet CSV लिंक पेस्ट करा:</label>
+      <input type="text" id="sheetCsvUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+      <div class="form-group">
+        <label>नावाचा कॉलम क्र. (Name Col):</label>
+        <input type="number" id="colNameIdx" value="2" min="1">
+      </div>
+      <div class="form-group">
+        <label>भूमिकेचा कॉलम क्र. (Role Col):</label>
+        <input type="number" id="colRoleIdx" value="7" min="1">
+      </div>
+      <div class="form-group">
+        <label>गावाचा कॉलम क्र. (Village Col):</label>
+        <input type="number" id="colVillageIdx" value="6" min="1">
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="saveAndSyncSheet()">💾 लिंक सेव्ह करा आणि खेळाडू आणा</button>
+      <button class="btn btn-danger" onclick="clearSamplePlayers()">🗑️ नमुना खेळाडू काढा</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 1: Add / Import Players -->
+<div class="modal" id="playersModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>नवीन खेळाडू जोडा (Add / Import Players)</h3>
+      <button class="btn btn-danger" onclick="closeModal('playersModal')">X</button>
+    </div>
+    <div class="form-group">
+      <label>एक खेळाडू जोडा (नाव आणि कॅटेगरी निवडा):</label>
+      <div style="display:grid; grid-template-columns: 2fr 1.5fr 0.8fr; gap:6px;">
+        <input type="text" id="newPName" placeholder="खेळाडूचे नाव">
+        <select id="newPRole">
+          <option value="Batsman">💥 फलंदाज (Batsman)</option>
+          <option value="Bowler">🎯 गोलंदाज (Bowler)</option>
+          <option value="All-Rounder">🔥 अष्टपैलू (All-Rounder)</option>
+          <option value="WK">🧤 यष्टीरक्षक (WK)</option>
+        </select>
+        <button class="btn btn-primary" onclick="addSinglePlayer()">जोडा</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>किंवा Google Sheet मधून थेट यादी पेस्ट करा (प्रत्येक ओळीवर: नाव, भूमिका):</label>
+      <textarea id="bulkPlayersInput" rows="4" placeholder="उदा.&#10;विकास पंचमुख, Batsman&#10;दाऊद शेख, Bowler&#10;संकेत मोरे, All-Rounder"></textarea>
+      <button class="btn btn-success" style="margin-top:6px;" onclick="bulkImportPlayers()">📥 यादी इम्पोर्ट करा</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 2: Teams, Owners & Rules Settings -->
+<div class="modal" id="settingsModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>⚙️ टीम्सची नावे, संघमालक (Team Owners) व नियम</h3>
+      <button class="btn btn-danger" onclick="closeModal('settingsModal')">X</button>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px;">
+      <div class="form-group">
+        <label>प्रत्येक टीम बजेट (₹):</label>
+        <input type="number" id="setPurse" value="100000">
+      </div>
+      <div class="form-group">
+        <label>बेस प्राईस (₹):</label>
+        <input type="number" id="setBasePrice" value="2000">
+      </div>
+      <div class="form-group">
+        <label>एका टीममधील खेळाडू:</label>
+        <input type="number" id="setMaxSquad" value="11">
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" id="teamNamesInputs"></div>
+    <button class="btn btn-primary" style="width:100%; justify-content:center; margin-top:14px; padding:10px;" onclick="saveSettings()">💾 सर्व टीम्स व संघमालक नावे सेव्ह करा</button>
+  </div>
+</div>
+
+<script>
+  const CATEGORIES = [
+    { key: 'ALL', label: '🏏 सर्व खेळाडू (All)' },
+    { key: 'Batsman', label: '💥 फलंदाज (Batsman)' },
+    { key: 'Bowler', label: '🎯 गोलंदाज (Bowler)' },
+    { key: 'All-Rounder', label: '🔥 अष्टपैलू (All-Rounder)' },
+    { key: 'WK', label: '🧤 यष्टीरक्षक (WK)' }
+  ];
+
+  const ROLE_LABELS = {
+    'Batsman': 'फलंदाज (Batsman)',
+    'Bowler': 'गोलंदाज (Bowler)',
+    'All-Rounder': 'अष्टपैलू (All-Rounder)',
+    'WK': 'यष्टीरक्षक (WK)'
+  };
+
+  let state = JSON.parse(localStorage.getItem('bpl2027_auction_clean_v1')) || {
+    config: { purse: 100000, basePrice: 2000, increment: 500, maxSquad: 11 },
+    sheetConfig: { url: '', nameCol: 2, roleCol: 7, villageCol: 6 },
+    activeCategory: 'ALL',
+    teams: [
+      { id: 1, name: 'Team A1', owner: 'संघमालक १', purse: 100000, players: [] },
+      { id: 2, name: 'Team A2', owner: 'संघमालक २', purse: 100000, players: [] },
+      { id: 3, name: 'Team A3', owner: 'संघमालक ३', purse: 100000, players: [] },
+      { id: 4, name: 'Team A4', owner: 'संघमालक ४', purse: 100000, players: [] },
+      { id: 5, name: 'Team A5', owner: 'संघमालक ५', purse: 100000, players: [] },
+      { id: 6, name: 'Team A6', owner: 'संघमालक ६', purse: 100000, players: [] },
+      { id: 7, name: 'Team A7', owner: 'संघमालक ७', purse: 100000, players: [] },
+      { id: 8, name: 'Team A8', owner: 'संघमालक ८', purse: 100000, players: [] }
+    ],
+    players: [
+      { id: 1, name: 'संकेत मोरे (Bunty)', role: 'All-Rounder', village: 'बाबुर्डी घुमट', status: 'pending', soldTo: null, soldPrice: 0 },
+      { id: 2, name: 'विकास पंचमुख', role: 'Batsman', village: 'बाबुर्डी घुमट', status: 'pending', soldTo: null, soldPrice: 0 },
+      { id: 3, name: 'दाऊद शेख', role: 'Bowler', village: 'बाबुर्डी घुमट', status: 'pending', soldTo: null, soldPrice: 0 },
+      { id: 4, name: 'प्रवीण गांगर्डे', role: 'Batsman', village: 'बाबुर्डी घुमट', status: 'pending', soldTo: null, soldPrice: 0 },
+      { id: 5, name: 'करण कुसेकर', role: 'All-Rounder', village: 'बाबुर्डी घुमट', status: 'pending', soldTo: null, soldPrice: 0 }
+    ],
+    currentPlayerId: 1,
+    currentBid: 0,
+    currentBidderId: null,
+    bidHistory: []
+  };
+
+  function normalizeRole(raw) {
+    if (!raw) return 'All-Rounder';
+    const s = raw.toLowerCase();
+    if (s.includes('wk') || s.includes('keeper') || s.includes('यष्टीरक्षक')) return 'WK';
+    if (s.includes('all') || s.includes('अष्टपैलू')) return 'All-Rounder';
+    if (s.includes('bat') || s.includes('फलंदाज')) return 'Batsman';
+    if (s.includes('bowl') || s.includes('गोलंदाज')) return 'Bowler';
+    return 'All-Rounder';
+  }
+
+  function saveState() {
+    localStorage.setItem('bpl2027_auction_clean_v1', JSON.stringify(state));
+  }
+
+  function playBeep(freq = 600, duration = 0.15) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.frequency.value = freq;
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    } catch(e) {}
+  }
+
+  // Instant 1-Click WhatsApp Summary for All 8 Team Owners
+  function shareFullAuctionStatusWhatsApp() {
+    const total = state.players.length;
+    const pending = state.players.filter(p => p.status === 'pending');
+    const sold = state.players.filter(p => p.status === 'sold');
+    const unsold = state.players.filter(p => p.status === 'unsold');
+
+    let msg = `🏆 *BPL 2027 - LIVE AUCTION UPDATE* 🏏\n\n`;
+    msg += `📊 *खेळाडूंची सद्यस्थिती:*\n`;
+    msg += `• एकूण खेळाडू: *${total}*\n`;
+    msg += `• ⏳ लिलाव बाकी: *${pending.length}*\n`;
+    msg += `• ✅ विकले गेले (Sold): *${sold.length}*\n`;
+    msg += `• ❌ Unsold राहिलेले: *${unsold.length}*\n\n`;
+
+    msg += `💰 *सर्व ८ संघांचे शिल्लक बजेट (Purse):*\n`;
+    state.teams.forEach(t => {
+      msg += `• *${t.name}* (${t.owner || '-'}): ₹${t.purse.toLocaleString('en-IN')} शिल्लक (${t.players.length}/${state.config.maxSquad} खेळाडू)\n`;
+    });
+
+    if (unsold.length > 0) {
+      msg += `\n❌ *Unsold खेळाडू यादी:*\n`;
+      unsold.forEach((p, idx) => {
+        msg += `${idx + 1}. ${p.name} (${ROLE_LABELS[p.role] || p.role})\n`;
+      });
+    }
+
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  function shareTeamWhatsApp(teamId) {
+    const t = state.teams.find(item => item.id === teamId);
+    if (!t) return;
+
+    let msg = `🏆 *BPL 2027 - संघ यादी (बाबुर्डी घुमट प्रीमियर लीग)* 🏏\n\n`;
+    msg += `🛡️ *टीमचे नाव:* ${t.name}\n`;
+    msg += `👑 *संघमालक:* ${t.owner || '-'}\n`;
+    msg += `💰 *एकूण बजेट:* ₹${state.config.purse.toLocaleString('en-IN')}\n`;
+    msg += `💵 *शिल्लक रक्कम:* ₹${t.purse.toLocaleString('en-IN')}\n`;
+    msg += `👥 *एकूण खेळाडू:* ${t.players.length}/${state.config.maxSquad}\n\n`;
+    msg += `📋 *निवडलेले खेळाडू:*\n`;
+
+    if (t.players.length === 0) {
+      msg += `_(अजून एकही खेळाडू घेतलेला नाही)_\n`;
+    } else {
+      t.players.forEach((pl, idx) => {
+        msg += `${idx + 1}. *${pl.name}* (${ROLE_LABELS[pl.role] || pl.role}) — ₹${pl.price.toLocaleString('en-IN')}\n`;
+      });
+    }
+
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  function reauctionUnsold() {
+    const unsoldList = state.players.filter(p => p.status === 'unsold');
+    if (unsoldList.length === 0) {
+      alert('सध्या एकही Unsold खेळाडू नाही!');
+      return;
+    }
+    if (!confirm(`एकूण ${unsoldList.length} Unsold खेळाडूंना पुन्हा लिलावासाठी (Pending) आणायचे का?`)) return;
+    unsoldList.forEach(p => p.status = 'pending');
+    state.currentPlayerId = unsoldList[0].id;
+    state.currentBid = 0;
+    state.currentBidderId = null;
+    render();
+  }
+
+  function parseCSVRow(text) {
+    let result = [], cell = '', inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      let char = text[i];
+      if (char === '"') { inQuotes = !inQuotes; }
+      else if (char === ',' && !inQuotes) { result.push(cell.trim()); cell = ''; }
+      else { cell += char; }
+    }
+    result.push(cell.trim());
+    return result;
+  }
+
+  async function syncGoogleSheet(silent = false) {
+    const url = state.sheetConfig && state.sheetConfig.url;
+    if (!url) {
+      if (!silent) openModal('sheetModal');
+      return;
+    }
+    try {
+      const fetchUrl = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+      const res = await fetch(fetchUrl);
+      if (!res.ok) throw new Error('Network error');
+      const csvText = await res.text();
+      const rows = csvText.split(/\r?\n/).filter(r => r.trim().length > 0);
+      
+      let addedCount = 0;
+      const existingNames = new Set(state.players.map(p => p.name.toLowerCase().trim()));
+
+      for (let i = 1; i < rows.length; i++) {
+        const cols = parseCSVRow(rows[i]);
+        const name = cols[(state.sheetConfig.nameCol || 2) - 1];
+        const rawRole = cols[(state.sheetConfig.roleCol || 7) - 1];
+        const village = cols[(state.sheetConfig.villageCol || 6) - 1] || 'बाबुर्डी घुमट';
+
+        if (name && !existingNames.has(name.toLowerCase().trim())) {
+          state.players.push({
+            id: Date.now() + Math.random(),
+            name: name.trim(),
+            role: normalizeRole(rawRole),
+            village: village.trim(),
+            status: 'pending',
+            soldTo: null,
+            soldPrice: 0
+          });
+          existingNames.add(name.toLowerCase().trim());
+          addedCount++;
+        }
+      }
+
+      if (!state.currentPlayerId && state.players.length > 0) {
+        state.currentPlayerId = state.players[0].id;
+      }
+      render();
+      if (!silent) {
+        alert(addedCount > 0 
+          ? `✅ Google Sheet मधून ${addedCount} नवीन खेळाडू यशस्वीरित्या जोडले गेले!` 
+          : 'ℹ️ सर्व खेळाडू आधीच यादीत अपडेटेड आहेत.');
+      }
+    } catch (err) {
+      if (!silent) alert('❌ Google Sheet वाचताना अडचण आली. कृपया शीट "Publish to web (CSV)" केली आहे का ते तपासा.');
+    }
+  }
+
+  function saveAndSyncSheet() {
+    const url = document.getElementById('sheetCsvUrl').value.trim();
+    if (!url) { alert('कृपया Google Sheet ची CSV लिंक पेस्ट करा!'); return; }
+    state.sheetConfig = {
+      url: url,
+      nameCol: parseInt(document.getElementById('colNameIdx').value) || 2,
+      roleCol: parseInt(document.getElementById('colRoleIdx').value) || 7,
+      villageCol: parseInt(document.getElementById('colVillageIdx').value) || 6
+    };
+    closeModal('sheetModal');
+    syncGoogleSheet(false);
+  }
+
+  function clearSamplePlayers() {
+    if (!confirm('सध्याची सर्व खेळाडू यादी रिकामी करून फक्त Google Sheet मधील खेळाडू ठेवायचे का?')) return;
+    state.players = [];
+    state.currentPlayerId = null;
+    state.currentBid = 0;
+    state.currentBidderId = null;
+    render();
+    alert('✅ यादी रिकामी केली आहे.');
+  }
+
+  function getFilteredPlayers() {
+    if (state.activeCategory === 'ALL') return state.players;
+    return state.players.filter(p => p.role === state.activeCategory);
+  }
+
+  function selectCategory(catKey) {
+    state.activeCategory = catKey;
+    const list = getFilteredPlayers();
+    const firstPending = list.find(p => p.status === 'pending') || list[0];
+    state.currentPlayerId = firstPending ? firstPending.id : null;
+    state.currentBid = (firstPending && firstPending.status === 'sold') ? firstPending.soldPrice : 0;
+    state.currentBidderId = null;
+    state.bidHistory = [];
+    render();
+  }
+
+  function selectPlayerFromQueue(playerId) {
+    const p = state.players.find(item => item.id === playerId);
+    if (!p) return;
+    state.currentPlayerId = p.id;
+    state.currentBid = p.status === 'sold' ? p.soldPrice : 0;
+    state.currentBidderId = null;
+    state.bidHistory = [];
+    render();
+  }
+
+  function render() {
+    const totalCount = state.players.length;
+    const pendingTotal = state.players.filter(p => p.status === 'pending').length;
+    const soldTotal = state.players.filter(p => p.status === 'sold').length;
+    const unsoldTotal = state.players.filter(p => p.status === 'unsold').length;
+
+    document.getElementById('statTotal').innerText = totalCount;
+    document.getElementById('statPending').innerText = pendingTotal;
+    document.getElementById('statSold').innerText = soldTotal;
+    document.getElementById('statUnsold').innerText = unsoldTotal;
+
+    const tabsEl = document.getElementById('categoryTabs');
+    tabsEl.innerHTML = '';
+    CATEGORIES.forEach(c => {
+      const catPlayers = c.key === 'ALL' ? state.players : state.players.filter(p => p.role === c.key);
+      const pendingCount = catPlayers.filter(p => p.status === 'pending').length;
+      const btn = document.createElement('button');
+      btn.className = `cat-tab ${state.activeCategory === c.key ? 'active' : ''}`;
+      btn.onclick = () => selectCategory(c.key);
+      btn.innerHTML = `${c.label} <span class="cat-count">बाकी: ${pendingCount}/${catPlayers.length}</span>`;
+      tabsEl.appendChild(btn);
+    });
+
+    const filtered = getFilteredPlayers();
+    let p = filtered.find(item => item.id === state.currentPlayerId);
+    if (!p && filtered.length > 0) {
+      p = filtered.find(item => item.status === 'pending') || filtered[0];
+      state.currentPlayerId = p.id;
+    }
+
+    const idxInCat = p ? filtered.findIndex(item => item.id === p.id) + 1 : 0;
+    document.getElementById('playerCounter').innerText = `${ROLE_LABELS[state.activeCategory] || 'सर्व'}: ${idxInCat} / ${filtered.length}`;
+    
+    const stamp = document.getElementById('stampOverlay');
+    stamp.className = 'stamp';
+
+    if (p) {
+      document.getElementById('playerName').innerText = p.name;
+      document.getElementById('playerRole').innerText = `कॅटेगरी: ${ROLE_LABELS[p.role] || p.role}`;
+      document.getElementById('playerVillage').innerText = `गाव: ${p.village || 'बाबुर्डी घुमट'}`;
+      document.getElementById('playerBase').innerText = `बेस: ₹${state.config.basePrice.toLocaleString('en-IN')}`;
+      
+      if (p.status === 'sold') {
+        document.getElementById('playerStatusBadge').innerText = `SOLD (${p.soldTo})`;
+        stamp.innerText = 'SOLD';
+        stamp.classList.add('show', 'sold');
+      } else if (p.status === 'unsold') {
+        document.getElementById('playerStatusBadge').innerText = 'UNSOLD';
+        stamp.innerText = 'UNSOLD';
+        stamp.classList.add('show', 'unsold');
+      } else {
+        document.getElementById('playerStatusBadge').innerText = 'LIVE BIDDING';
+      }
+    } else {
+      document.getElementById('playerName').innerText = 'या कॅटेगरीमध्ये खेळाडू नाहीत';
+      document.getElementById('playerRole').innerText = `कॅटेगरी: ${ROLE_LABELS[state.activeCategory] || '-'}`;
+      document.getElementById('playerStatusBadge').innerText = 'EMPTY';
+    }
+
+    document.getElementById('currentBidDisplay').innerText = `₹${state.currentBid.toLocaleString('en-IN')}`;
+    const bidder = state.teams.find(t => t.id === state.currentBidderId);
+    document.getElementById('holdingTeamDisplay').innerText = bidder 
+      ? `🔥 सध्याची बोली: ${bidder.name}` 
+      : 'बोली सुरू होण्याची प्रतीक्षा...';
+
+    const qListEl = document.getElementById('mainQueueList');
+    document.getElementById('queueTitle').innerText = `📋 खेळाडूंची यादी (${filtered.length})`;
+    qListEl.innerHTML = '';
+    if (filtered.length === 0) {
+      qListEl.innerHTML = `<div style="color:#64748b; font-size:0.8rem; text-align:center; padding:15px;">यादी रिकामी आहे</div>`;
+    } else {
+      filtered.forEach((pl, i) => {
+        const div = document.createElement('div');
+        div.className = `queue-item ${pl.id === state.currentPlayerId ? 'current' : ''}`;
+        div.onclick = () => selectPlayerFromQueue(pl.id);
+        let statusTag = '';
+        if (pl.status === 'sold') statusTag = `<span class="q-status sold">SOLD • ${pl.soldTo}</span>`;
+        else if (pl.status === 'unsold') statusTag = `<span class="q-status unsold">UNSOLD</span>`;
+        else statusTag = `<span class="q-status pending">बाकी</span>`;
+
+        div.innerHTML = `
+          <div>
+            <div class="q-name">${i + 1}. ${pl.name}</div>
+            <div class="q-sub">${ROLE_LABELS[pl.role] || pl.role} • ${pl.village || 'बाबुर्डी घुमट'}</div>
+          </div>
+          ${statusTag}
+        `;
+        qListEl.appendChild(div);
+      });
+    }
+
+    const grid = document.getElementById('teamsGrid');
+    grid.innerHTML = '';
+    state.teams.forEach(t => {
+      const slotsLeft = state.config.maxSquad - t.players.length;
+      const reserveNeeded = Math.max(0, (slotsLeft - 1) * state.config.basePrice);
+      const maxBid = Math.max(0, t.purse - reserveNeeded);
+      const nextBidAmount = state.currentBidderId === null ? state.config.basePrice : state.currentBid + state.config.increment;
+      const isLive = p && p.status === 'pending' && slotsLeft > 0;
+      const canIncBid = isLive && maxBid >= nextBidAmount;
+
+      let rosterHtml = '';
+      if (t.players.length === 0) {
+        rosterHtml = `<div class="empty-roster">अजून एकही खेळाडू नाही</div>`;
+      } else {
+        t.players.forEach((pl, idx) => {
+          rosterHtml += `
+            <div class="roster-item">
+              <div class="p-info">
+                <span class="p-name">${idx + 1}. ${pl.name}</span>
+                <span class="p-role-tag">${ROLE_LABELS[pl.role] || pl.role}</span>
+              </div>
+              <span class="p-price">₹${pl.price.toLocaleString('en-IN')}</span>
+            </div>
+          `;
+        });
+      }
+
+      const card = document.createElement('div');
+      card.className = `team-card ${state.currentBidderId === t.id ? 'active-bidder' : ''}`;
+      card.innerHTML = `
+        <div class="team-top">
+          <div class="team-header">
+            <div class="team-title-block">
+              <span class="team-name">${t.name}</span>
+              <span class="team-owner">👑 संघमालक: ${t.owner || '-'}</span>
+            </div>
+            <button class="bid-btn-chip" ${!canIncBid ? 'disabled' : ''} onclick="placeBid(${t.id})">+₹${state.config.increment}</button>
+          </div>
+          <div class="custom-bid-row">
+            <input type="number" id="customInput_${t.id}" class="custom-bid-input" placeholder="रक्कम टाईप करा (₹)" ${!isLive ? 'disabled' : ''} onkeydown="if(event.key==='Enter') placeCustomBid(${t.id})">
+            <button class="custom-bid-go" ${!isLive ? 'disabled' : ''} onclick="placeCustomBid(${t.id})">लावा</button>
+          </div>
+          <div class="team-stats">
+            <span>शिल्लक: <span class="purse-val">₹${t.purse.toLocaleString('en-IN')}</span></span>
+            <span>खेळाडू: <b>${t.players.length}/${state.config.maxSquad}</b></span>
+          </div>
+          <div class="max-bid-line">
+            <span>Max Bid: ₹${maxBid.toLocaleString('en-IN')}</span>
+            <span>जागा: ${slotsLeft}</span>
+          </div>
+        </div>
+        <div class="team-roster">
+          <div class="team-roster-header">
+            <span class="team-roster-title">📋 घेतलेले खेळाडू (${t.players.length})</span>
+            <button class="wa-share-btn" onclick="shareTeamWhatsApp(${t.id})">📲 WhatsApp</button>
+          </div>
+          ${rosterHtml}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+    saveState();
+  }
+
+  function placeBid(teamId) {
+    const p = state.players.find(item => item.id === state.currentPlayerId);
+    if (!p || p.status !== 'pending') return;
+    state.bidHistory.push({ bid: state.currentBid, bidderId: state.currentBidderId });
+    if (state.currentBidderId === null) {
+      state.currentBid = state.config.basePrice;
+    } else {
+      state.currentBid += state.config.increment;
+    }
+    state.currentBidderId = teamId;
+    playBeep(750, 0.1);
+    render();
+  }
+
+  function placeCustomBid(teamId) {
+    const p = state.players.find(item => item.id === state.currentPlayerId);
+    if (!p || p.status !== 'pending') return;
+
+    const inputEl = document.getElementById(`customInput_${teamId}`);
+    const amount = parseInt(inputEl.value);
+    if (isNaN(amount) || amount <= 0) {
+      alert('कृपया वैध रक्कम टाईप करा!');
+      return;
+    }
+
+    const minAllowed = state.currentBidderId === null ? state.config.basePrice : state.currentBid + 1;
+    if (amount < minAllowed) {
+      alert(`बोली किमान ₹${minAllowed.toLocaleString('en-IN')} किंवा त्यापेक्षा जास्त असणे आवश्यक आहे!`);
+      return;
+    }
+
+    const team = state.teams.find(t => t.id === teamId);
+    const slotsLeft = state.config.maxSquad - team.players.length;
+    const reserveNeeded = Math.max(0, (slotsLeft - 1) * state.config.basePrice);
+    const maxBid = Math.max(0, team.purse - reserveNeeded);
+
+    if (amount > maxBid) {
+      alert(`${team.name} ची कमाल मर्यादा (Max Bid) फक्त ₹${maxBid.toLocaleString('en-IN')} आहे!`);
+      return;
+    }
+
+    state.bidHistory.push({ bid: state.currentBid, bidderId: state.currentBidderId });
+    state.currentBid = amount;
+    state.currentBidderId = teamId;
+    playBeep(820, 0.12);
+    render();
+  }
+
+  function undoBid() {
+    if (state.bidHistory.length === 0) return;
+    const prev = state.bidHistory.pop();
+    state.currentBid = prev.bid;
+    state.currentBidderId = prev.bidderId;
+    playBeep(400, 0.1);
+    render();
+  }
+
+  function markSold() {
+    const p = state.players.find(item => item.id === state.currentPlayerId);
+    if (!p || p.status !== 'pending' || !state.currentBidderId) {
+      alert('कृपया आधी किमान एक बोली लावा!');
+      return;
+    }
+    const team = state.teams.find(t => t.id === state.currentBidderId);
+    team.purse -= state.currentBid;
+    team.players.push({ name: p.name, role: p.role, price: state.currentBid });
+    p.status = 'sold';
+    p.soldTo = team.name;
+    p.soldPrice = state.currentBid;
+    playBeep(950, 0.3);
+    render();
+  }
+
+  function markUnsold() {
+    const p = state.players.find(item => item.id === state.currentPlayerId);
+    if (!p || p.status !== 'pending') return;
+    p.status = 'unsold';
+    playBeep(300, 0.3);
+    render();
+  }
+
+  function nextPlayer() {
+    const filtered = getFilteredPlayers();
+    if (filtered.length === 0) return;
+    const currIdx = filtered.findIndex(item => item.id === state.currentPlayerId);
+    const nextIdx = (currIdx + 1) % filtered.length;
+    const nextP = filtered[nextIdx];
+    state.currentPlayerId = nextP.id;
+    state.currentBid = nextP.status === 'sold' ? nextP.soldPrice : 0;
+    state.currentBidderId = null;
+    state.bidHistory = [];
+    render();
+  }
+
+  function openModal(id) {
+    document.getElementById(id).classList.add('open');
+    if (id === 'sheetModal') {
+      document.getElementById('sheetCsvUrl').value = state.sheetConfig?.url || '';
+      document.getElementById('colNameIdx').value = state.sheetConfig?.nameCol || 2;
+      document.getElementById('colRoleIdx').value = state.sheetConfig?.roleCol || 7;
+      document.getElementById('colVillageIdx').value = state.sheetConfig?.villageCol || 6;
+    }
+    if (id === 'settingsModal') renderSettingsForm();
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function addSinglePlayer() {
+    const name = document.getElementById('newPName').value.trim();
+    const role = document.getElementById('newPRole').value;
+    if (!name) return;
+    const newP = { id: Date.now(), name, role, village: 'बाबुर्डी घुमट', status: 'pending', soldTo: null, soldPrice: 0 };
+    state.players.push(newP);
+    if (!state.currentPlayerId) state.currentPlayerId = newP.id;
+    document.getElementById('newPName').value = '';
+    render();
+  }
+
+  function bulkImportPlayers() {
+    const lines = document.getElementById('bulkPlayersInput').value.split('\n');
+    lines.forEach(line => {
+      const parts = line.split(',');
+      if (parts[0] && parts[0].trim()) {
+        state.players.push({
+          id: Date.now() + Math.random(),
+          name: parts[0].trim(),
+          role: normalizeRole(parts[1]),
+          village: parts[2] ? parts[2].trim() : 'बाबुर्डी घुमट',
+          status: 'pending', soldTo: null, soldPrice: 0
+        });
+      }
+    });
+    document.getElementById('bulkPlayersInput').value = '';
+    closeModal('playersModal');
+    render();
+  }
+
+  function renderSettingsForm() {
+    document.getElementById('setPurse').value = state.config.purse;
+    document.getElementById('setBasePrice').value = state.config.basePrice;
+    document.getElementById('setMaxSquad').value = state.config.maxSquad;
+    let html = '';
+    state.teams.forEach((t, i) => {
+      html += `
+        <div class="team-edit-box">
+          <div class="form-group">
+            <label>टीम ${i+1} चे नाव:</label>
+            <input type="text" id="tname_${i}" value="${t.name}">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>👑 संघमालक (Owner) नाव:</label>
+            <input type="text" id="towner_${i}" value="${t.owner || ''}" placeholder="संघमालकाचे नाव">
+          </div>
+        </div>
+      `;
+    });
+    document.getElementById('teamNamesInputs').innerHTML = html;
+  }
+
+  function saveSettings() {
+    const newPurse = parseInt(document.getElementById('setPurse').value) || 100000;
+    state.config.purse = newPurse;
+    state.config.basePrice = parseInt(document.getElementById('setBasePrice').value) || 2000;
+    state.config.maxSquad = parseInt(document.getElementById('setMaxSquad').value) || 11;
+    state.teams.forEach((t, i) => {
+      const val = document.getElementById(`tname_${i}`).value.trim();
+      const ownerVal = document.getElementById(`towner_${i}`).value.trim();
+      if (val) t.name = val;
+      t.owner = ownerVal || `संघमालक ${i+1}`;
+      if (t.players.length === 0) t.purse = newPurse;
+    });
+    closeModal('settingsModal');
+    render();
+  }
+
+  function downloadBackup() {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+    const a = document.createElement('a');
+    a.setAttribute("href", dataStr);
+    a.setAttribute("download", `BPL2027_Auction_Backup_${new Date().toISOString().slice(0,10)}.json`);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function restoreBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const loaded = JSON.parse(e.target.result);
+        if (loaded && loaded.teams && loaded.players) {
+          state = loaded;
+          render();
+          alert('✅ Backup यशस्वीरित्या Restore झाला आहे!');
+        } else {
+          alert('❌ अवैध Backup फाईल!');
+        }
+      } catch (err) {
+        alert('❌ फाईल वाचताना त्रुटी आली.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function exportExcelCSV() {
+    let csv = "\uFEFFटीमचे नाव,संघमालक (Owner),खेळाडूचे नाव,कॅटेगरी,खरेदी किंमत (₹),टीमचे शिल्लक बजेट (₹)\n";
+    state.teams.forEach(t => {
+      if (t.players.length === 0) {
+        csv += `"${t.name}","${t.owner || '-'}","कोणताही खेळाडू नाही","-",0,${t.purse}\n`;
+      } else {
+        t.players.forEach(p => {
+          csv += `"${t.name}","${t.owner || '-'}","${p.name}","${ROLE_LABELS[p.role] || p.role}",${p.price},${t.purse}\n`;
+        });
+      }
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.setAttribute("download", `BPL2027_Final_Teams_${new Date().toISOString().slice(0,10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  function resetAuction() {
+    if (!confirm('संपूर्ण लिलाव रिसेट करायचा आहे का? सर्व बोली आणि विकलेले खेळाडू पुसले जातील.')) return;
+    localStorage.removeItem('bpl2027_auction_clean_v1');
+    location.reload();
+  }
+
+  render();
+</script>
+</body>
+</html>
